@@ -44,7 +44,7 @@ Keep the Supabase service-role key for the Render API only. Never put it in Verc
    - `SUPABASE_ANON_KEY`: the public anon key.
    - `SUPABASE_SERVICE_ROLE_KEY`: the secret service-role key.
 5. Render generates `APP_SECRET` automatically. Keep it stable; rotating it changes phone lookup hashes and invalidates existing sessions.
-6. Wait for the deploy to finish. Check `https://student-result-api.onrender.com/api/health` returns `{"status":"ok","service":"student-result-api"}`.
+6. Wait for the deploy to finish. Check `https://student-portal-gbtq.onrender.com/api/health` returns `{"status":"ok","service":"student-result-api"}`.
 
 For actual OTP delivery, open the Render service → **Environment** and set `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and a valid `TWILIO_FROM` or `TWILIO_MESSAGING_SERVICE_SID`. A Twilio trial sender is limited to trial restrictions and is not suitable for sending OTPs to a real student population. Upgrade/configure the SMS account and sender for the target country before launch.
 

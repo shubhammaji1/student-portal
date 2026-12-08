@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://student-result-api.onrender.com/api/:path*"
+      "destination": "https://student-portal-gbtq.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
