@@ -120,6 +120,15 @@ router.post('/admin/publication',requireAuth,requireRole('admin'),async(req,res,
     res.json({ok:true,status:data.status});
   }catch(e){next(e);}
 });
+router.post('/admin/data/delete',requireAuth,requireRole('admin'),async(req,res,next)=>{
+  try {
+    z.object({confirmation:z.literal('DELETE')}).parse(req.body);
+    const {data,error}=await db.rpc('delete_result_dataset',{p_admin:req.actor!.userId});
+    if(error){console.error('Dataset deletion failed',{code:error.code});return cleanError(res,503,'DATA_DELETE_UNAVAILABLE','Could not delete the result dataset. Check the API logs and confirm the latest database migration is applied.');}
+    if(!data)return cleanError(res,404,'NO_EXAMINATION','There is no examination dataset to delete');
+    res.json({ok:true,...data});
+  } catch(e){next(e);}
+});
 router.get('/student/result',requireAuth,requireRole('student'),async(req,res,next)=>{
   try {res.json(await getOwnPublishedResult(db,req.actor!.studentId!));}catch(e){next(e);}
 });

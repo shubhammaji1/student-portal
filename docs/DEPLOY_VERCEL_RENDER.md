@@ -29,7 +29,7 @@ The project must be in a GitHub repository before Vercel and Render can deploy i
 
 ## 2. Apply Supabase migrations
 
-In Supabase Dashboard → **SQL Editor**, apply any migrations that have not already been applied, in filename order, from `supabase/migrations/`. For a database already on migration 004, apply `202612080005_publication_single_exam_fix.sql`. Do not re-run older non-idempotent migrations.
+In Supabase Dashboard → **SQL Editor**, apply any migrations that have not already been applied, in filename order, from `supabase/migrations/`. For a database already on migration 005, apply `202612080006_delete_result_dataset.sql` to enable the admin data deletion action. Do not re-run older non-idempotent migrations.
 
 Keep the Supabase service-role key for the Render API only. Never put it in Vercel, a `VITE_` variable, or GitHub.
 
