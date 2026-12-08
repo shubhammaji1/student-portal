@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: student-result-api
+    runtime: node
+    plan: starter
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm --filter @portal/api build
+    startCommand: pnpm --filter @portal/api start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: PHONE_DEFAULT_COUNTRY
+        value: IN
+      - key: WEB_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_SECRET
+        generateValue: true

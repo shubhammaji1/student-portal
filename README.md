@@ -31,12 +31,9 @@ See [API documentation](docs/API.md) for endpoints and response behavior. All st
 
 ## Production deployment
 
-1. Apply migrations and create the initial admin membership out of band.
-2. Deploy the workspace to a Node 20+ service and `apps/web` as a static Vite build. Run `pnpm --filter @portal/api build`, `pnpm --filter @portal/web build`, and start the API with `pnpm --filter @portal/api start` (which runs the compiled Node service). Prefer a same-origin `/api` reverse proxy so the static site's CSP can keep `connect-src 'self'`; if the API is hosted on another origin, add that exact HTTPS origin to `apps/web/public/_headers` before building.
-3. Set API `NODE_ENV=production`, exact `WEB_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, strong `APP_SECRET`, `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_FROM` or `TWILIO_MESSAGING_SERVICE_SID`. Configure proxy trust only when exactly one trusted reverse proxy is present.
-4. Set web `VITE_API_BASE_URL` to the HTTPS API URL. Configure HTTPS, restrictive platform network rules, log retention, backups, and Supabase PITR as appropriate. The API rejects requests without exact origin/CSRF headers.
-5. Do not configure the service role key in web hosting or any `VITE_` variable. Restrict who can read deployment secrets. Rotate `APP_SECRET` only with an account migration plan because it also salts phone lookup hashes.
-6. Configure Supabase Auth phone provider sufficiently for server-created, confirmed student identity records. Supabase itself is not used to send student OTPs; Twilio sends these codes through the API.
+See [Vercel + Render deployment guide](docs/DEPLOY_VERCEL_RENDER.md) for the monorepo build settings, same-origin API proxy, environment variables, and deploy order.
+
+The API uses `SameSite=Strict` secure cookies in production. Keep the Vercel `/api` proxy in place so the browser sees API calls as same-origin. Do not configure the service-role key in Vercel or any `VITE_` variable. Set the Twilio provider and an approved sender before enabling student OTP login; development OTPs are never sent in production.
 
 ## Verification
 
