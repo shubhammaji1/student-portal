@@ -1,0 +1,31 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import cookieParser from 'cookie-parser';
+import { z } from 'zod';
+import { router } from './routes.js';
+
+const env = z.object({ WEB_ORIGIN: z.string().url().default('http://localhost:5173') }).parse(process.env);
+export const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
+app.use(helmet());
+app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
+app.use(cookieParser());
+app.use(express.json({ limit: '32kb' }));
+app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
+app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false }));
+app.use('/api/auth/admin/login',rateLimit({windowMs:15*60_000,limit:10,standardHeaders:'draft-7',legacyHeaders:false}));
+app.use('/api/auth/student/request-otp',rateLimit({windowMs:10*60_000,limit:5,standardHeaders:'draft-7',legacyHeaders:false}));
+app.use('/api/auth/student/verify-otp',rateLimit({windowMs:15*60_000,limit:10,standardHeaders:'draft-7',legacyHeaders:false}));
+app.use('/api', (req,res,next)=>{ if(['POST','PUT','PATCH','DELETE'].includes(req.method)) { const origin=req.get('origin'); if(origin!==env.WEB_ORIGIN||req.get('x-requested-with')!=='StudentPortal') return res.status(403).json({error:{code:'CSRF_REJECTED',message:'Request origin could not be verified'}}); } next(); });
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'student-result-api' }));
+app.use('/api',router);
+app.use((error:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{
+  if(error instanceof z.ZodError) return res.status(400).json({error:{code:'INVALID_REQUEST',message:'Check the submitted fields',details:error.issues.map(i=>({field:i.path.join('.'),message:i.message}))}});
+  if(error && typeof error==='object' && 'code' in error && error.code==='LIMIT_FILE_SIZE') return res.status(413).json({error:{code:'FILE_TOO_LARGE',message:'Spreadsheet must be 8 MB or smaller'}});
+  console.error('API request failed');
+  return res.status(500).json({error:{code:'INTERNAL_ERROR',message:'The request could not be completed'}});
+});
+app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));

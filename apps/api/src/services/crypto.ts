@@ -1,0 +1,11 @@
+import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
+const secret = z.string().min(32).parse(process.env.APP_SECRET);
+export const token = () => randomBytes(32).toString('base64url');
+export { randomUUID };
+export const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
+export const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
+export const hashPhone = (phone: string) => createHmac('sha256', secret).update(phone).digest('hex');
+export const hashOtp = (challenge: string, otp: string) => createHmac('sha256', secret).update(`${challenge}:${otp}`).digest('hex');
+export const compareHash = (a: string, b: string) => { const aa=Buffer.from(a,'hex'), bb=Buffer.from(b,'hex'); return aa.length===bb.length && timingSafeEqual(aa,bb); };
+export const generateOtp = () => String(randomInt(0, 1_000_000)).padStart(6, '0');

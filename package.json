@@ -1,0 +1,13 @@
+{
+  "name": "student-result-portal",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @portal/shared build && concurrently -n api,web -c cyan,magenta \"pnpm --filter @portal/api dev\" \"pnpm --filter @portal/web dev\"",
+    "build": "pnpm --filter @portal/api build && pnpm --filter @portal/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @portal/shared build && pnpm -r --if-present test"
+  },
+  "devDependencies": { "concurrently": "^9.1.2", "typescript": "^5.7.3" }
+}
