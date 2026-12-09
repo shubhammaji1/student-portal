@@ -29,7 +29,7 @@ The project must be in a GitHub repository before Vercel and Render can deploy i
 
 ## 2. Apply Supabase migrations
 
-In Supabase Dashboard → **SQL Editor**, apply any migrations that have not already been applied, in filename order, from `supabase/migrations/`. For a database already on migration 005, apply `202612080006_delete_result_dataset.sql` to enable the admin data deletion action. Do not re-run older non-idempotent migrations.
+In Supabase Dashboard → **SQL Editor**, apply any migrations that have not already been applied, in filename order, from `supabase/migrations/`. For a database already on migration 005, apply migrations `202612080006_delete_result_dataset.sql`, `202612090007_delete_result_dataset_safe_where.sql`, `202612090008_student_authenticator.sql`, and `202612090009_import_student_emails.sql`. Do not re-run older non-idempotent migrations.
 
 Keep the Supabase service-role key for the Render API only. Never put it in Vercel, a `VITE_` variable, or GitHub.
 
@@ -43,10 +43,12 @@ Keep the Supabase service-role key for the Render API only. Never put it in Verc
    - `SUPABASE_URL`: the project URL.
    - `SUPABASE_ANON_KEY`: the public anon key.
    - `SUPABASE_SERVICE_ROLE_KEY`: the secret service-role key.
-5. Render generates `APP_SECRET` automatically. Keep it stable; rotating it changes phone lookup hashes and invalidates existing sessions.
+   - `GMAIL_USER`: the sending Gmail address.
+   - `GMAIL_APP_PASSWORD`: the secret Gmail app password.
+5. Render generates `APP_SECRET` automatically. Keep it stable; rotating it changes phone lookup hashes, invalidates sessions, and makes stored authenticator secrets unreadable.
 6. Wait for the deploy to finish. Check `https://student-portal-gbtq.onrender.com/api/health` returns `{"status":"ok","service":"student-result-api"}`.
 
-For actual OTP delivery, open the Render service → **Environment** and set `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and a valid `TWILIO_FROM` or `TWILIO_MESSAGING_SERVICE_SID`. A Twilio trial sender is limited to trial restrictions and is not suitable for sending OTPs to a real student population. Upgrade/configure the SMS account and sender for the target country before launch.
+The Blueprint selects `EMAIL_PROVIDER=gmail`. In Render → **Environment**, set `GMAIL_USER` and `GMAIL_APP_PASSWORD` using a Gmail app password (enable Google 2-Step Verification to create one). These credentials send only the one-time code used during authenticator enrollment; daily sign-ins use Google Authenticator codes and do not send email. The Render service uses the paid Starter plan, which permits outbound Gmail SMTP on port 465. Before students enroll, re-import the roster with each student's registered email address.
 
 ## 4. Deploy the Vercel frontend
 

@@ -22,5 +22,23 @@ export async function sendOtpSms(phone: string, code: string): Promise<'sent'|'d
     }
     return 'sent';
   }
-  throw new Error('Unsupported SMS_PROVIDER. Configure twilio or development.');
+  if (provider === 'msg91') {
+    const authKey=process.env.MSG91_AUTH_KEY?.trim();
+    const templateId=process.env.MSG91_OTP_TEMPLATE_ID?.trim();
+    if(!authKey||!templateId)throw new Error('MSG91 auth key and OTP template ID are not configured');
+    const query=new URLSearchParams({template_id:templateId,mobile:phone.replace(/^\+/,''),otp:code,otp_expiry:'5',otp_length:'6',realTimeResponse:'1'});
+    const response=await fetch(`https://control.msg91.com/api/v5/otp?${query}`, {
+      method:'POST',
+      headers:{authkey:authKey,'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({}),
+      signal:AbortSignal.timeout(8_000),
+    });
+    const result=await response.json().catch(()=>null) as {type?:unknown;message?:unknown;request_id?:unknown}|null;
+    if(!response.ok||result?.type!=='success'){
+      const reason=typeof result?.message==='string'?result.message:`HTTP ${response.status}`;
+      throw new Error(`MSG91 OTP delivery failed (${reason})`);
+    }
+    return 'sent';
+  }
+  throw new Error('Unsupported SMS_PROVIDER. Configure msg91, twilio, or development.');
 }

@@ -7,6 +7,7 @@ export const resultRowSchema = z.object({
   rollNumber: z.string().trim().min(1).max(40),
   studentName: z.string().trim().min(2).max(120),
   phoneNumber: phoneSchema,
+  email: z.string().trim().email().max(254),
   totalMarksObtained: z.number().finite().min(0),
   maximumMarks: z.number().finite().gt(0),
 }).refine((r) => r.totalMarksObtained <= r.maximumMarks, { path: ['totalMarksObtained'], message: 'Obtained marks cannot exceed maximum marks' });

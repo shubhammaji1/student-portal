@@ -19,11 +19,11 @@ Monorepo for one examination deployment. The React client calls the Express API;
 5. In Supabase Auth, create an admin email/password account. Add that Auth user's UUID to `public.admin_profiles`, for example: `insert into public.admin_profiles(user_id,display_name) values ('<auth-user-uuid>','Portal Administrator');`. Admin membership is never granted from the browser.
 6. Run `pnpm dev`. Web: `http://localhost:5173`; API health: `http://localhost:4000/api/health`.
 
-In local development, `SMS_PROVIDER=development` returns a clearly labeled test-only code in the browser; no SMS is sent. To deliver real OTPs locally, set `SMS_PROVIDER=twilio`, configure the Twilio account SID and auth token, and provide either an SMS-enabled `TWILIO_FROM` sender or `TWILIO_MESSAGING_SERVICE_SID`. Restart the API after changing environment variables. Production rejects the development adapter. The response shape and message remain generic for matching and non-matching identities.
+Students enter their registered name and email for first-time setup. The email must already be in the imported student roster. The API emails a one-time code; after verification, the student scans a QR code into Google Authenticator and confirms one generated code. Future sign-ins use the registered email and a fresh six-digit authenticator code. The email OTP is only for initial setup. For local development, `EMAIL_PROVIDER=development` shows a clearly labeled test-only code and sends no email. In production, set `EMAIL_PROVIDER=gmail`, `GMAIL_USER`, and a Gmail app password in Render. Production rejects development setup codes. TOTP secrets are encrypted at rest using `APP_SECRET`.
 
 ## Import format
 
-An upload may contain any columns. The admin maps only the student name and registered mobile columns; all other columns are saved and shown to that student after OTP verification. Common name/mobile headings are detected automatically, and custom headings can be selected manually. Duplicate mobile numbers are rejected because they cannot uniquely identify separate OTP accounts. Indian 10-digit mobile numbers are normalized to E.164. Uploads are memory-only, limited to 8 MB, and raw files are not stored. Preview shows at most 20 rows and masks phone numbers.
+An upload may contain any result columns, but must include student name, registered mobile, and registered email columns. The admin maps those three fields; remaining columns are saved and shown as result details. Email addresses are used to link authenticator sign-in and are never shown in student results. Common headings are detected automatically, and custom headings can be selected manually. Duplicate mobile numbers or emails are rejected because they cannot uniquely identify separate students. Indian 10-digit mobile numbers are normalized to E.164. Uploads are memory-only, limited to 8 MB, and raw files are not stored. Preview shows at most 20 rows and masks phone numbers.
 
 ## API
 
@@ -33,7 +33,7 @@ See [API documentation](docs/API.md) for endpoints and response behavior. All st
 
 See [Vercel + Render deployment guide](docs/DEPLOY_VERCEL_RENDER.md) for the monorepo build settings, same-origin API proxy, environment variables, and deploy order.
 
-The API uses `SameSite=Strict` secure cookies in production. Keep the Vercel `/api` proxy in place so the browser sees API calls as same-origin. Do not configure the service-role key in Vercel or any `VITE_` variable. Set the Twilio provider and an approved sender before enabling student OTP login; development OTPs are never sent in production.
+The API uses `SameSite=Strict` secure cookies in production. Keep the Vercel `/api` proxy in place so the browser sees API calls as same-origin. Do not configure the service-role key in Vercel or any `VITE_` variable. The Render Blueprint selects Gmail for one-time authenticator setup emails; set `GMAIL_USER` and `GMAIL_APP_PASSWORD` before enabling student sign-in. Keep the same `APP_SECRET` across deployments because it encrypts authenticator secrets. Development setup codes are never sent in production.
 
 ## Verification
 

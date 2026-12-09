@@ -46,10 +46,10 @@ describe('API authorization boundaries',()=>{
   });
   it('rejects a repeated spreadsheet transaction without reporting a successful import',async()=>{
     mocks.rpc.mockResolvedValue({data:null,error:{code:'23505',message:'duplicate key violates upload_batches_content_unique'}});
-    const csv=Buffer.from('Name,Phone,CGPA,Section\nAlex Example,9065844478,8.5,A');
+    const csv=Buffer.from('Name,Phone,Email,CGPA,Section\nAlex Example,9065844478,alex@example.com,8.5,A');
     const response=await request(app).post('/api/admin/import').set('x-test-role','admin').set('Origin','http://localhost:5173').set('X-Requested-With','StudentPortal').attach('file',csv,'results.csv');
     expect(response.status).toBe(409);expect(response.body.error.code).toBe('DUPLICATE_UPLOAD');expect(response.body.error.message).toContain('already been imported');expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc.mock.calls[0][1].p_rows[0]).toMatchObject({studentName:'Alex Example',phoneNumber:'+919065844478'});
+    expect(mocks.rpc.mock.calls[0][1].p_rows[0]).toMatchObject({studentName:'Alex Example',phoneNumber:'+919065844478',email:'alex@example.com'});
     expect(mocks.rpc.mock.calls[0][1].p_rows[0].resultData).toContainEqual({label:'CGPA',value:'8.5'});
   });
 });

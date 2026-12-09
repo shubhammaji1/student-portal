@@ -13,6 +13,12 @@ services:
         value: "true"
       - key: PHONE_DEFAULT_COUNTRY
         value: IN
+      - key: EMAIL_PROVIDER
+        value: gmail
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
       - key: WEB_ORIGIN
         sync: false
       - key: SUPABASE_URL

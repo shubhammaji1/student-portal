@@ -29,7 +29,7 @@ begin
   delete from public.results where examination_id=v_exam;
   delete from public.auth_sessions
     where role='student' and user_id in (select auth_user_id from public.students where auth_user_id is not null);
-  delete from public.students;
+  delete from public.students where true;
   update public.upload_batches set status='deleted' where examination_id=v_exam;
 
   insert into public.audit_logs(actor_user_id,action,entity_type,entity_id,metadata)
