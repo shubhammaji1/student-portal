@@ -34,7 +34,7 @@ router.post('/auth/student/enrollment/request',async(req,res,next)=>{
     const input=z.object({fullName:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254)}).parse(req.body);
     const email=input.email.toLowerCase();
     const requestId=randomUUID();
-    const generic={ok:true,message:'If the details match a student record, a setup code will be sent to that email address.'};
+    const generic={ok:true,requestId,message:'If the details match a student record, a setup code will be sent to that email address.'};
     const {data:student,error:lookupError}=await db.from('students').select('id,full_name,email,totp_enabled').eq('email',email).maybeSingle();
     if(lookupError){console.error('Student email setup request not eligible',{requestId,reason:'student_lookup_failed',code:lookupError.code});return res.status(202).json({...generic,challengeId:randomUUID()});}
     if(!student){console.info('Student email setup request not eligible',{requestId,reason:'no_roster_match'});return res.status(202).json({...generic,challengeId:randomUUID()});}
