@@ -33,18 +33,23 @@ router.post('/auth/student/enrollment/request',async(req,res,next)=>{
   try{
     const input=z.object({fullName:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254)}).parse(req.body);
     const email=input.email.toLowerCase();
+    const requestId=randomUUID();
     const generic={ok:true,message:'If the details match a student record, a setup code will be sent to that email address.'};
-    const {data:student}=await db.from('students').select('id,full_name,email,totp_enabled').eq('email',email).maybeSingle();
-    if(!student||student.full_name.trim().toLocaleLowerCase()!==input.fullName.trim().toLocaleLowerCase()||student.totp_enabled)return res.status(202).json({...generic,challengeId:randomUUID()});
+    const {data:student,error:lookupError}=await db.from('students').select('id,full_name,email,totp_enabled').eq('email',email).maybeSingle();
+    if(lookupError){console.error('Student email setup request not eligible',{requestId,reason:'student_lookup_failed',code:lookupError.code});return res.status(202).json({...generic,challengeId:randomUUID()});}
+    if(!student){console.info('Student email setup request not eligible',{requestId,reason:'no_roster_match'});return res.status(202).json({...generic,challengeId:randomUUID()});}
+    if(student.full_name.trim().toLocaleLowerCase()!==input.fullName.trim().toLocaleLowerCase()){console.info('Student email setup request not eligible',{requestId,reason:'name_mismatch'});return res.status(202).json({...generic,challengeId:randomUUID()});}
+    if(student.totp_enabled){console.info('Student email setup request not eligible',{requestId,reason:'authenticator_already_enabled'});return res.status(202).json({...generic,challengeId:randomUUID()});}
     const challengeId=randomUUID(),code=generateOtp();
     const {data:created,error}=await db.rpc('create_student_email_setup_challenge',{p_student:student.id,p_email:email,p_challenge:challengeId,p_otp_hash:hashOtp(challengeId,code)});
-    if(error||!created)return res.status(202).json({...generic,challengeId:randomUUID()});
+    if(error||!created){console.error('Student email setup request not eligible',{requestId,reason:'challenge_creation_failed',code:error?.code});return res.status(202).json({...generic,challengeId:randomUUID()});}
     try{
       const delivery=await sendSetupCodeEmail(email,code);
+      console.info('Student setup email accepted by provider',{requestId,provider:process.env.EMAIL_PROVIDER??'development'});
       return res.status(202).json({...generic,challengeId,...(delivery==='development'?{deliveryMode:'development',developmentCode:code}:{})});
     }catch(deliveryError){
       const reason=deliveryError instanceof Error?deliveryError.message:'Unknown email provider error';
-      console.error('Student setup email delivery failed',{provider:process.env.EMAIL_PROVIDER??'development',reason});
+      console.error('Student setup email delivery failed',{requestId,provider:process.env.EMAIL_PROVIDER??'development',reason});
       await db.from('student_email_setup_challenges').delete().eq('id',challengeId);
       return res.status(202).json({...generic,challengeId:randomUUID()});
     }
