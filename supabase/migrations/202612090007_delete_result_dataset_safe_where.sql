@@ -25,6 +25,12 @@ begin
   delete from public.results where examination_id=v_exam;
   delete from public.auth_sessions
     where role='student' and user_id in (select auth_user_id from public.students where auth_user_id is not null);
+  delete from auth.users
+    where id in (
+      select s.auth_user_id from public.students s
+      where s.auth_user_id is not null
+        and not exists(select 1 from public.admin_profiles a where a.user_id=s.auth_user_id)
+    );
   delete from public.students where true;
   update public.upload_batches set status='deleted' where examination_id=v_exam;
 
